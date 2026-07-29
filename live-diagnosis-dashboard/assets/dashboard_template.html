@@ -1,0 +1,165 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #ffffff; color: #1f2937; }
+  #wrap { width: 100%; padding: 16px; }
+  h2 { text-align: center; font-size: 18px; font-weight: 700; color: #111827; margin: 0 0 4px; }
+  .sub { text-align: center; font-size: 12px; color: #6b7280; margin: 0 0 14px; }
+  .row { display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .kpi { flex: 1; min-width: 140px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 12px; background: #f9fafb; text-align: center; }
+  .kpi .label { font-size: 11px; color: #6b7280; margin-bottom: 4px; }
+  .kpi .val { font-size: 26px; font-weight: 800; }
+  .kpi .delta { font-size: 12px; margin-top: 4px; }
+  .kpi .bench { font-size: 11px; color: #6b7280; margin-top: 2px; }
+  .good { color: #059669; }
+  .bad { color: #dc2626; }
+  .warn { color: #d97706; }
+  .tag { display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-top: 4px; }
+  .tag-good { background: #d1fae5; color: #065f46; }
+  .tag-bad { background: #fee2e2; color: #991b1b; }
+  .tag-warn { background: #fef3c7; color: #92400e; }
+  #funnel { width: 100%; height: 340px; }
+  #radar { width: 100%; height: 320px; }
+  .insight { background: #eff6ff; border-left: 4px solid #3b82f6; padding: 12px 14px; border-radius: 6px; margin-top: 12px; font-size: 13px; line-height: 1.7; }
+  .insight b { color: #1d4ed8; }
+  #st { min-height: 16px; font-size: 12px; color: #6b7280; text-align: center; padding: 6px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h2>自播直播间经营诊断看板</h2>
+  <p class="sub">GPM = 进房率 × 商品CTR × C_O × AOV × 1000 | {{period}} | {{shop_name}}</p>
+
+  <!-- KPI Cards: 根据数据替换 class(good/bad/warn)、数值、环比、bench、tag -->
+  <div class="row">
+    <div class="kpi">
+      <div class="label">GPM（千次曝光产出）</div>
+      <div class="val {{gpm_class}}">{{gpm_value}}</div>
+      <div class="delta {{gpm_delta_class}}">环比 {{gpm_pop}}</div>
+      <div class="bench">竞品均值: {{gpm_bench}}</div>
+      <span class="tag {{gpm_tag_class}}">{{gpm_tag_text}}</span>
+    </div>
+    <div class="kpi">
+      <div class="label">进房率</div>
+      <div class="val {{enter_class}}">{{enter_value}}</div>
+      <div class="delta {{enter_delta_class}}">环比 {{enter_pop}}</div>
+      <div class="bench">竞品均值: {{enter_bench}}</div>
+      <span class="tag {{enter_tag_class}}">{{enter_tag_text}}</span>
+    </div>
+    <div class="kpi">
+      <div class="label">商品CTR</div>
+      <div class="val {{ctr_class}}">{{ctr_value}}</div>
+      <div class="delta {{ctr_delta_class}}">环比 {{ctr_pop}}</div>
+      <div class="bench">竞品均值: {{ctr_bench}}</div>
+      <span class="tag {{ctr_tag_class}}">{{ctr_tag_text}}</span>
+    </div>
+    <div class="kpi">
+      <div class="label">C_O (点击转下单)</div>
+      <div class="val {{co_class}}">{{co_value}}</div>
+      <div class="delta {{co_delta_class}}">环比 {{co_pop}}</div>
+      <div class="bench">{{co_bench_text}}</div>
+      <span class="tag {{co_tag_class}}">{{co_tag_text}}</span>
+    </div>
+    <div class="kpi">
+      <div class="label">AOV (客单价)</div>
+      <div class="val {{aov_class}}">{{aov_value}}</div>
+      <div class="delta {{aov_delta_class}}">环比 {{aov_pop}}</div>
+      <div class="bench">{{aov_bench_text}}</div>
+      <span class="tag {{aov_tag_class}}">{{aov_tag_text}}</span>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="row">
+    <div style="flex:1; min-width:300px;"><div id="funnel"></div></div>
+    <div style="flex:1; min-width:300px;"><div id="radar"></div></div>
+  </div>
+
+  <!-- Diagnosis Insight -->
+  <div class="insight">
+    <b>诊断结论：</b>{{diagnosis_summary}}<br/>
+    <b>优势：</b>{{advantage}}<br/>
+    <b>短板：</b>{{weakness}}<br/>
+    <b>下一步：</b>{{next_steps}}
+  </div>
+</div>
+<div id="st" role="status"></div>
+<script>
+(function boot() {
+  var st = document.getElementById("st");
+  function setStatus(t) { if(st) st.textContent = t||""; }
+  if (typeof echarts === "undefined") { setStatus("加载中..."); return setTimeout(boot, 150); }
+
+  // === DATA SECTION (替换为实际数据) ===
+  // 本期漏斗数据
+  var currentFunnel = [
+    {value:100, name:"曝光", rate:"{{cur_show_pv_text}}", itemStyle:{color:"#3b82f6"}},
+    {value:{{cur_enter_visual}}, name:"进房", rate:"{{cur_enter_rate_text}}", itemStyle:{color:"#6366f1"}},
+    {value:{{cur_ctr_visual}}, name:"商品点击", rate:"CTR {{cur_ctr_text}}", itemStyle:{color:"#8b5cf6"}},
+    {value:{{cur_co_visual}}, name:"下单", rate:"C_O {{cur_co_text}}", itemStyle:{color:"#a855f7"}}
+  ];
+  // 上期漏斗数据
+  var prevFunnel = [
+    {value:100, name:"曝光", rate:"{{prev_show_pv_text}}", itemStyle:{color:"#94a3b8"}},
+    {value:{{prev_enter_visual}}, name:"进房", rate:"{{prev_enter_rate_text}}", itemStyle:{color:"#64748b"}},
+    {value:{{prev_ctr_visual}}, name:"商品点击", rate:"CTR {{prev_ctr_text}}", itemStyle:{color:"#475569"}},
+    {value:{{prev_co_visual}}, name:"下单", rate:"C_O {{prev_co_text}}", itemStyle:{color:"#334155"}}
+  ];
+  // 雷达图数据 (归一化: 竞品均值=100)
+  var radarData = [
+    { name: "{{shop_name}}", value: [{{radar_enter}}, {{radar_ctr}}, {{radar_co}}, {{radar_aov}}, {{radar_gpm}}], areaStyle: {opacity:0.18}, lineStyle:{color:"#3b82f6",width:2}, itemStyle:{color:"#3b82f6"} },
+    { name: "竞品均值", value: [100, 100, 100, 100, 100], areaStyle: {opacity:0.08}, lineStyle:{color:"#f59e0b",width:2,type:"dashed"}, itemStyle:{color:"#f59e0b"} }
+  ];
+
+  // Funnel Chart
+  var f = echarts.init(document.getElementById("funnel"));
+  f.setOption({
+    animation: false,
+    title: { text: "转化漏斗（本期 vs 上期）", left: "center", textStyle: { fontSize: 14, fontWeight: 650 } },
+    tooltip: { trigger: "item" },
+    legend: { top: 28, data: ["本期","上期"] },
+    series: [
+      { name: "本期", type: "funnel", left: "5%", width: "40%", top: 56, bottom: 20, sort: "descending", gap: 4, minSize: "16%",
+        label: { position: "inside", fontSize: 11, color: "#fff", formatter: function(p){return p.name+"\n"+p.data.rate;} },
+        data: currentFunnel
+      },
+      { name: "上期", type: "funnel", left: "55%", width: "40%", top: 56, bottom: 20, sort: "descending", gap: 4, minSize: "16%",
+        label: { position: "inside", fontSize: 11, color: "#fff", formatter: function(p){return p.name+"\n"+p.data.rate;} },
+        data: prevFunnel
+      }
+    ]
+  });
+
+  // Radar Chart
+  var r = echarts.init(document.getElementById("radar"));
+  r.setOption({
+    animation: false,
+    title: { text: "能力雷达（归一化到竞品均值=100）", left: "center", textStyle: { fontSize: 14, fontWeight: 650 } },
+    tooltip: {},
+    legend: { top: 28, data: ["{{shop_name}}","竞品均值"] },
+    radar: { radius: "58%", center: ["50%","58%"],
+      indicator: [
+        {name:"进房率", max:{{radar_max_enter}}},
+        {name:"商品CTR", max:{{radar_max_ctr}}},
+        {name:"C_O", max:{{radar_max_co}}},
+        {name:"AOV", max:{{radar_max_aov}}},
+        {name:"GPM", max:{{radar_max_gpm}}}
+      ]
+    },
+    series: [{
+      type: "radar",
+      data: radarData
+    }]
+  });
+
+  setStatus("");
+  window.addEventListener("resize", function(){ f.resize(); r.resize(); });
+})();
+</script>
+</body>
+</html>

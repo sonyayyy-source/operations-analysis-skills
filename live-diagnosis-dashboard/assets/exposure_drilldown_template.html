@@ -1,0 +1,236 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #ffffff; color: #1f2937; }
+  #wrap { width: 100%; padding: 16px; }
+  h2 { text-align: center; font-size: 18px; font-weight: 700; color: #111827; margin: 0 0 4px; }
+  .sub { text-align: center; font-size: 12px; color: #6b7280; margin: 0 0 14px; }
+  .formula { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+  .formula .ft { font-size: 12px; color: #6b7280; margin-bottom: 8px; font-weight: 600; }
+  .chip { display: inline-block; padding: 4px 10px; border-radius: 7px; font-weight: 700; font-size: 12px; }
+  .c-blue { background: #dbeafe; color: #1d4ed8; }
+  .c-indigo { background: #e0e7ff; color: #4338ca; }
+  .c-purple { background: #ede9fe; color: #6d28d9; }
+  .c-teal { background: #ccfbf1; color: #0f766e; }
+  .c-grey { background: #f1f5f9; color: #475569; }
+  .op { font-weight: 800; color: #94a3b8; font-size: 14px; }
+  .note { font-size: 11px; color: #94a3b8; margin-top: 6px; }
+  .main-eq { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 6px 0 10px; border-bottom: 1px dashed #e2e8f0; margin-bottom: 12px; }
+  .chip.big { font-size: 13px; padding: 6px 12px; }
+  .grp-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .grp { flex: 1; min-width: 240px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; }
+  .grp-h { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .grp-h.h1 { color: #4338ca; }
+  .grp-h.h2 { color: #0f766e; }
+  .grp .eq { font-size: 13px; color: #334155; line-height: 1.6; }
+  .grp .eq b { color: #111827; }
+  .next-eq { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e2e8f0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; color: #475569; }
+  .kpi-row { display: flex; align-items: stretch; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .kpi-row .kpi { flex: 1; min-width: 150px; }
+  .op-card { display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; padding: 0 4px; flex: 0 0 auto; }
+  .op-eq { color: #1d4ed8; }
+  .op-mul { color: #6366f1; }
+  .sub-row-label { display: flex; align-items: center; padding: 0 10px 0 4px; font-size: 12px; color: #475569; line-height: 1.4; font-weight: 600; min-width: 170px; flex: 0 1 auto; }
+  .sub-row-label b { color: #1f2937; }
+  .formula-band { background: #f1f5f9; border-left: 3px solid #6366f1; padding: 4px 10px; border-radius: 4px; font-size: 12px; color: #475569; margin: 4px 0 8px; font-weight: 600; }
+  .row { display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .kpi { flex: 1; min-width: 130px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 12px; background: #f9fafb; text-align: center; }
+  .kpi .label { font-size: 11px; color: #6b7280; margin-bottom: 4px; }
+  .kpi .val { font-size: 24px; font-weight: 800; }
+  .kpi .delta { font-size: 12px; margin-top: 4px; }
+  .kpi .bench { font-size: 11px; color: #6b7280; margin-top: 2px; }
+  .good { color: #059669; }
+  .bad { color: #dc2626; }
+  .warn { color: #d97706; }
+  .core { color: #1d4ed8; }
+  .tag { display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-top: 4px; }
+  .tag-good { background: #d1fae5; color: #065f46; }
+  .tag-bad { background: #fee2e2; color: #991b1b; }
+  .tag-core { background: #dbeafe; color: #1e40af; }
+  .tag-warn { background: #fef3c7; color: #92400e; }
+  #contrib { width: 100%; height: 340px; }
+  #acct { width: 100%; height: 340px; }
+  .insight { background: #eff6ff; border-left: 4px solid #3b82f6; padding: 12px 14px; border-radius: 6px; margin-top: 12px; font-size: 13px; line-height: 1.75; }
+  .insight b { color: #1d4ed8; }
+  .act { background: #ecfdf5; border-left: 4px solid #10b981; padding: 12px 14px; border-radius: 6px; margin-top: 12px; font-size: 13px; line-height: 1.75; }
+  .act b { color: #047857; }
+  #st { min-height: 16px; font-size: 12px; color: #6b7280; text-align: center; padding: 6px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h2>{{title}}</h2>
+  <p class="sub">{{subtitle}}</p>
+
+  <!-- ① 公式关系区：主公式 + 勤奋度/曝光效率拆解 + 下一跳 -->
+  <div class="formula">
+    <div class="ft">指标公式关系（曝光 = 勤奋度 × 曝光效率）</div>
+
+    <!-- 主公式 -->
+    <div class="main-eq">
+      <span class="chip c-blue big">日均曝光PV (show PV)</span>
+      <span class="op">=</span>
+      <span class="chip c-indigo">日均开播场次</span>
+      <span class="op">×</span>
+      <span class="chip c-purple">场均开播时长</span>
+      <span class="op">×</span>
+      <span class="chip c-teal">小时曝光效率</span>
+    </div>
+
+    <!-- 两组拆解 -->
+    <div class="grp-row">
+      <div class="grp">
+        <div class="grp-h h1">① 勤奋度（开播投入·可直接运营）</div>
+        <div class="eq"><b>日均开播时长(h)</b> = 日均开播场次 × 场均开播时长</div>
+      </div>
+      <div class="grp">
+        <div class="grp-h h2">② 曝光效率（流量获取·质量项）</div>
+        <div class="eq"><b>小时曝光效率</b> = 日均show PV ÷ 日均开播时长</div>
+      </div>
+    </div>
+
+    <!-- 下一跳 -->
+    <div class="next-eq">
+      <span>曝光下一跳：</span>
+      <span class="chip c-blue">进房 watch PV</span>
+      <span class="op">=</span>
+      <span class="chip c-blue">show PV</span>
+      <span class="op">×</span>
+      <span class="chip c-grey">进房率</span>
+      <span class="note" style="margin:0 0 0 4px;">{{enter_rate_note}}</span>
+    </div>
+  </div>
+
+  <!-- ② KPI 具体值（卡片间直接以 = × 体现公式关系） -->
+  <div class="formula-band">主公式：日均曝光PV = 日均开播时长 × 小时曝光效率</div>
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="label">日均曝光PV (show PV)</div>
+      <div class="val {{show_pv_class}}">{{show_pv_value}}</div>
+      <div class="delta {{show_pv_delta_class}}">环比 {{show_pv_pop}}</div>
+      <div class="bench">{{show_pv_bench}}</div>
+      <span class="tag {{show_pv_tag_class}}">{{show_pv_tag_text}}</span>
+    </div>
+    <div class="op-card op-eq">=</div>
+    <div class="kpi">
+      <div class="label">日均开播时长（勤奋度·时长侧）</div>
+      <div class="val {{duration_class}}">{{duration_value}}</div>
+      <div class="delta {{duration_delta_class}}">环比 {{duration_pop}}</div>
+      <div class="bench">{{duration_bench}}</div>
+      <span class="tag {{duration_tag_class}}">{{duration_tag_text}}</span>
+    </div>
+    <div class="op-card op-mul">×</div>
+    <div class="kpi">
+      <div class="label">小时曝光效率（效率项）</div>
+      <div class="val {{eff_class}}">{{eff_value}}</div>
+      <div class="delta {{eff_delta_class}}">环比 {{eff_pop}}</div>
+      <div class="bench">{{eff_bench}}</div>
+      <span class="tag {{eff_tag_class}}">{{eff_tag_text}}</span>
+    </div>
+  </div>
+
+  <div class="formula-band">子公式：日均开播时长 = 场均开播时长 × 日均开播场次（勤奋度内部拆解）</div>
+  <div class="kpi-row">
+    <div class="sub-row-label">其中&nbsp;<b>日均开播时长 {{duration_value}}</b>&nbsp;=</div>
+    <div class="kpi">
+      <div class="label">场均开播时长</div>
+      <div class="val {{session_dur_class}}">{{session_dur_value}}</div>
+      <div class="delta {{session_dur_delta_class}}">环比 {{session_dur_pop}}</div>
+      <div class="bench">{{session_dur_bench}}</div>
+      <span class="tag {{session_dur_tag_class}}">{{session_dur_tag_text}}</span>
+    </div>
+    <div class="op-card op-mul">×</div>
+    <div class="kpi">
+      <div class="label">日均开播场次</div>
+      <div class="val {{session_cnt_class}}">{{session_cnt_value}}</div>
+      <div class="delta {{session_cnt_delta_class}}">环比 {{session_cnt_pop}}</div>
+      <div class="bench">{{session_cnt_bench}}</div>
+      <span class="tag {{session_cnt_tag_class}}">{{session_cnt_tag_text}}</span>
+    </div>
+  </div>
+
+  <!-- ③ 拆解图表 -->
+  <div class="row">
+    <div style="flex:1; min-width:300px;"><div id="contrib"></div></div>
+    <div style="flex:1; min-width:300px;"><div id="acct"></div></div>
+  </div>
+
+  <!-- ④ 结论 -->
+  <div class="insight">
+    {{insight_html}}
+  </div>
+
+  <!-- ⑤ 有效动作 -->
+  <div class="act">
+    {{action_html}}
+  </div>
+</div>
+<div id="st" role="status"></div>
+<script>
+(function boot() {
+  var st = document.getElementById("st");
+  function setStatus(t) { if(st) st.textContent = t||""; }
+  if (typeof echarts === "undefined") { setStatus("加载中..."); return setTimeout(boot, 150); }
+
+  // === 图1：曝光环比驱动分解（三因子相乘 ≈ 曝光环比） ===
+  // 数据结构：每项 {value: number(%), itemStyle:{color}}
+  var contribCats = {{contrib_cats_json}};
+  var contribVals = {{contrib_vals_json}};
+  var c = echarts.init(document.getElementById("contrib"));
+  c.setOption({
+    animation: false,
+    title: { text: "曝光环比驱动分解（三因子相乘）", subtext: "{{contrib_subtext}}", left: "center", textStyle: { fontSize: 14, fontWeight: 650 }, subtextStyle:{fontSize:11,color:"#6b7280"} },
+    grid: { left: 12, right: 24, top: 64, bottom: 8, containLabel: true },
+    tooltip: { trigger: "axis", axisPointer:{type:"shadow"}, valueFormatter: function(v){return v+"%";} },
+    xAxis: { type: "value", axisLabel:{formatter:"{value}%"}, splitLine:{lineStyle:{color:"#f1f5f9"}} },
+    yAxis: { type: "category", data: contribCats, inverse:true, axisLabel:{fontSize:12} },
+    series: [{
+      type: "bar", data: contribVals, barWidth: "55%",
+      label: { show:true, position:"right", fontSize:12, fontWeight:700,
+        formatter: function(p){ return (p.value>0?"+":"")+p.value+"%"; },
+        color:"#374151" }
+    }]
+  });
+
+  // === 图2：账号级曝光下钻（日均show PV + 小时曝光效率） ===
+  // acctPV 每项 {value: number, pop:"+x%", popPos:bool}
+  var acctCats = {{acct_cats_json}};
+  var acctPV = {{acct_pv_json}};
+  var acctEff = {{acct_eff_json}};
+  var a = echarts.init(document.getElementById("acct"));
+  a.setOption({
+    animation: false,
+    title: { text: "账号级曝光下钻", subtext: "柱=日均show PV(万)·标环比 | 线=小时曝光效率(万/h)·残差口径不可算时该点为空", left:"center", textStyle:{fontSize:14,fontWeight:650}, subtextStyle:{fontSize:11,color:"#6b7280"} },
+    grid: { left: 12, right: 16, top: 92, bottom: 8, containLabel: true },
+    tooltip: { trigger:"axis", axisPointer:{type:"shadow"} },
+    legend: { top: 46, data:["日均show PV(万)","小时曝光效率(万/h)"], textStyle:{fontSize:11} },
+    xAxis: { type:"category", data: acctCats, axisLabel:{fontSize:11} },
+    yAxis: [
+      { type:"value", name:"show PV(万)", max: {{acct_pv_max}}, nameTextStyle:{fontSize:10,color:"#6b7280"}, splitLine:{lineStyle:{color:"#f1f5f9"}} },
+      { type:"value", name:"效率(万/h)", max: {{acct_eff_max}}, nameTextStyle:{fontSize:10,color:"#6b7280"}, splitLine:{show:false} }
+    ],
+    series: [
+      { name:"日均show PV(万)", type:"bar", data: acctPV, barWidth:"42%", z: 2,
+        itemStyle:{ color: function(p){ return {{acct_bar_colors_json}}[p.dataIndex] || "#93c5fd"; } },
+        label:{ show:true, position:"top", fontSize:11, lineHeight:14,
+          formatter: function(p){ var d=acctPV[p.dataIndex]; if(!d) return ""; var v=(d.value==null?"—":d.value+"万"); var pop=(d.pop==null?"":d.pop); return "{v|"+v+"}\n{"+(d.popPos?"up":"down")+"|"+pop+"}"; },
+          rich:{ v:{color:"#1d4ed8",fontWeight:700,fontSize:12}, up:{color:"#059669",fontWeight:700,fontSize:11}, down:{color:"#dc2626",fontWeight:700,fontSize:11} } } },
+      { name:"小时曝光效率(万/h)", type:"line", yAxisIndex:1, data: acctEff, smooth:false, z: 3,
+        connectNulls: false,
+        symbol:"circle", symbolSize:8, lineStyle:{color:"#f59e0b",width:2}, itemStyle:{color:"#f59e0b"},
+        label:{show:true,position:"top",distance:8,fontSize:11,fontWeight:700,color:"#d97706",
+          formatter: function(p){ if(p.value==null) return ""; return p.value < 0.5 ? "" : p.value+"万/h"; } } }
+    ]
+  });
+
+  setStatus("");
+  window.addEventListener("resize", function(){ c.resize(); a.resize(); });
+})();
+</script>
+</body>
+</html>

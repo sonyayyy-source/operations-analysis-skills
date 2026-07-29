@@ -1,0 +1,189 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #ffffff; color: #1f2937; }
+  #wrap { width: 100%; padding: 16px; }
+  h2 { text-align: center; font-size: 18px; font-weight: 700; color: #111827; margin: 0 0 4px; }
+  .sub { text-align: center; font-size: 12px; color: #6b7280; margin: 0 0 16px; }
+
+  /* 公式条带 */
+  .formula-band { background: #f1f5f9; border-left: 3px solid #2563eb; padding: 6px 12px; border-radius: 4px; font-size: 13px; color: #334155; margin: 0 0 12px; font-weight: 700; text-align: center; }
+  .formula-band .op { color: #6366f1; font-weight: 800; margin: 0 4px; }
+
+  /* KPI 卡片行 */
+  .kpi-row { display: flex; align-items: stretch; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .kpi { flex: 1; min-width: 180px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 14px; background: #f9fafb; text-align: center; }
+  .kpi .label { font-size: 11px; color: #6b7280; margin-bottom: 4px; }
+  .kpi .val { font-size: 28px; font-weight: 800; }
+  .kpi .delta { font-size: 12px; margin-top: 6px; }
+  .kpi .bench { font-size: 11px; color: #6b7280; margin-top: 3px; }
+  .kpi .tag { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 4px; font-weight: 600; margin-top: 6px; }
+  .op-card { display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; padding: 0 6px; flex: 0 0 auto; }
+  .op-eq { color: #1d4ed8; }
+  .op-mul { color: #6366f1; }
+
+  /* 颜色 */
+  .good { color: #059669; }
+  .bad { color: #dc2626; }
+  .warn { color: #d97706; }
+  .core { color: #1d4ed8; }
+  .tag-good { background: #d1fae5; color: #065f46; }
+  .tag-bad { background: #fee2e2; color: #991b1b; }
+  .tag-warn { background: #fef3c7; color: #92400e; }
+  .tag-core { background: #dbeafe; color: #1e40af; }
+
+  /* 对比区域 */
+  .compare-section { margin-top: 16px; }
+  .compare-title { font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 10px; padding-left: 4px; border-left: 3px solid #6366f1; padding-left: 8px; }
+  .compare-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .compare-card { flex: 1; min-width: 200px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; background: #ffffff; }
+  .compare-card .cc-label { font-size: 11px; color: #6b7280; margin-bottom: 4px; }
+  .compare-card .cc-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .compare-card .cc-name { font-size: 12px; color: #374151; font-weight: 600; }
+  .compare-card .cc-val { font-size: 14px; font-weight: 700; }
+  .compare-card .cc-bar-wrap { height: 6px; background: #f1f5f9; border-radius: 3px; margin-top: 4px; }
+  .compare-card .cc-bar { height: 6px; border-radius: 3px; }
+
+  /* 图表 */
+  #waterfall { width: 100%; height: 280px; }
+
+  /* 结论 */
+  .insight { background: #eff6ff; border-left: 4px solid #3b82f6; padding: 14px 16px; border-radius: 6px; margin-top: 16px; font-size: 13px; line-height: 1.75; }
+  .insight b { color: #1d4ed8; }
+  .direction { background: #faf5ff; border-left: 4px solid #8b5cf6; padding: 14px 16px; border-radius: 6px; margin-top: 12px; font-size: 13px; line-height: 1.75; }
+  .direction b { color: #6d28d9; }
+
+  #st { min-height: 16px; font-size: 12px; color: #6b7280; text-align: center; padding: 6px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h2>{{title}}</h2>
+  <p class="sub">{{subtitle}}</p>
+
+  <!-- ① 核心公式 -->
+  <div class="formula-band">
+    直播间 GMV<span class="op">=</span>直播间 PV（流量规模）<span class="op">×</span>GPM（流量效率）
+  </div>
+
+  <!-- ② 三卡片公式串联 -->
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="label">直播间 GMV</div>
+      <div class="val {{gmv_class}}">{{gmv_value}}</div>
+      <div class="delta {{gmv_delta_class}}">环比 {{gmv_pop}}</div>
+      <div class="bench">竞品: {{gmv_bench}}</div>
+      <span class="tag {{gmv_tag_class}}">{{gmv_tag_text}}</span>
+    </div>
+    <div class="op-card op-eq">=</div>
+    <div class="kpi">
+      <div class="label">直播间 PV（流量规模）</div>
+      <div class="val {{pv_class}}">{{pv_value}}</div>
+      <div class="delta {{pv_delta_class}}">环比 {{pv_pop}}</div>
+      <div class="bench">竞品: {{pv_bench}}</div>
+      <span class="tag {{pv_tag_class}}">{{pv_tag_text}}</span>
+    </div>
+    <div class="op-card op-mul">×</div>
+    <div class="kpi">
+      <div class="label">GPM（流量效率）</div>
+      <div class="val {{gpm_class}}">{{gpm_value}}</div>
+      <div class="delta {{gpm_delta_class}}">环比 {{gpm_pop}}</div>
+      <div class="bench">竞品: {{gpm_bench}}</div>
+      <span class="tag {{gpm_tag_class}}">{{gpm_tag_text}}</span>
+    </div>
+  </div>
+
+  <!-- ③ 对比区域：本期 vs 上期 + 本期 vs 竞品 -->
+  <div class="compare-section">
+    <div class="compare-title">本期 vs 上期（环比变化）</div>
+    <div class="compare-row">
+      <div class="compare-card">
+        <div class="cc-label">直播间 PV</div>
+        <div class="cc-row"><span class="cc-name">本期</span><span class="cc-val {{pv_class}}">{{pv_value}}</span></div>
+        <div class="cc-row"><span class="cc-name">上期</span><span class="cc-val" style="color:#6b7280;">{{pv_prev_value}}</span></div>
+        <div class="cc-bar-wrap"><div class="cc-bar" style="width:{{pv_bar_pct}}%; background:{{pv_bar_color}};"></div></div>
+      </div>
+      <div class="compare-card">
+        <div class="cc-label">GPM</div>
+        <div class="cc-row"><span class="cc-name">本期</span><span class="cc-val {{gpm_class}}">{{gpm_value}}</span></div>
+        <div class="cc-row"><span class="cc-name">上期</span><span class="cc-val" style="color:#6b7280;">{{gpm_prev_value}}</span></div>
+        <div class="cc-bar-wrap"><div class="cc-bar" style="width:{{gpm_bar_pct}}%; background:{{gpm_bar_color}};"></div></div>
+      </div>
+      <div class="compare-card">
+        <div class="cc-label">GMV</div>
+        <div class="cc-row"><span class="cc-name">本期</span><span class="cc-val {{gmv_class}}">{{gmv_value}}</span></div>
+        <div class="cc-row"><span class="cc-name">上期</span><span class="cc-val" style="color:#6b7280;">{{gmv_prev_value}}</span></div>
+        <div class="cc-bar-wrap"><div class="cc-bar" style="width:{{gmv_bar_pct}}%; background:{{gmv_bar_color}};"></div></div>
+      </div>
+    </div>
+
+    <div class="compare-title">本期 vs 竞争对手</div>
+    <div class="compare-row">
+      <div class="compare-card">
+        <div class="cc-label">直播间 PV</div>
+        <div class="cc-row"><span class="cc-name">本店</span><span class="cc-val {{pv_class}}">{{pv_value}}</span></div>
+        {{comp_pv_rows}}
+      </div>
+      <div class="compare-card">
+        <div class="cc-label">GPM</div>
+        <div class="cc-row"><span class="cc-name">本店</span><span class="cc-val {{gpm_class}}">{{gpm_value}}</span></div>
+        {{comp_gpm_rows}}
+      </div>
+      <div class="compare-card">
+        <div class="cc-label">GMV</div>
+        <div class="cc-row"><span class="cc-name">本店</span><span class="cc-val {{gmv_class}}">{{gmv_value}}</span></div>
+        {{comp_gmv_rows}}
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ GMV 环比贡献瀑布图 -->
+  <div id="waterfall"></div>
+
+  <!-- ⑤ 诊断结论 -->
+  <div class="insight">
+    {{insight_html}}
+  </div>
+
+  <!-- ⑥ 下钻方向 -->
+  <div class="direction">
+    {{direction_html}}
+  </div>
+</div>
+<div id="st" role="status"></div>
+<script>
+(function boot() {
+  var st = document.getElementById("st");
+  function setStatus(t) { if(st) st.textContent = t||""; }
+  if (typeof echarts === "undefined") { setStatus("加载中..."); return setTimeout(boot, 150); }
+
+  // 瀑布图：GMV 环比变化 = PV 贡献 + GPM 贡献
+  var cats = {{waterfall_cats_json}};
+  var vals = {{waterfall_vals_json}};
+  var w = echarts.init(document.getElementById("waterfall"));
+  w.setOption({
+    animation: false,
+    title: { text: "GMV 环比变化归因（PV 贡献 vs GPM 贡献）", left: "center", textStyle: { fontSize: 14, fontWeight: 650 }, subtextStyle:{fontSize:11,color:"#6b7280"} },
+    grid: { left: 12, right: 24, top: 48, bottom: 8, containLabel: true },
+    tooltip: { trigger: "axis", axisPointer:{type:"shadow"} },
+    xAxis: { type: "category", data: cats, axisLabel:{fontSize:12} },
+    yAxis: { type: "value", axisLabel:{formatter:"{value}%"}, splitLine:{lineStyle:{color:"#f1f5f9"}} },
+    series: [
+      { name: "placeholder", type: "bar", stack: "total", itemStyle:{color:"transparent", borderColor:"transparent"}, emphasis:{itemStyle:{borderColor:"transparent",color:"transparent"}}, data: {{waterfall_placeholder_json}} },
+      { name: "value", type: "bar", stack: "total", barWidth: "45%", data: vals,
+        label: { show:true, position:"top", fontSize:12, fontWeight:700, formatter: function(p){ return (p.value>0?"+":"")+p.value+"%"; }, color:"#374151" }
+      }
+    ]
+  });
+
+  setStatus("");
+  window.addEventListener("resize", function(){ w.resize(); });
+})();
+</script>
+</body>
+</html>
